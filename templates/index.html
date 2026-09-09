@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>जन्म कुंडली और गृह स्थिति व द्रिक पंचांग</title>
+<style>
+  :root {
+    --card-bg: #0f172a;
+    --card-border: #00e6ff;
+    --accent: #00e6ff;
+    --text: #f1f5f9;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(160deg, #05070f, #0a1226 60%, #05070f);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 24px;
+    background: rgba(10, 18, 38, 0.7);
+    border-bottom: 1px solid rgba(0, 230, 255, 0.25);
+  }
+
+  .topbar h1 {
+    font-size: 20px;
+    margin: 0;
+    color: var(--accent);
+  }
+
+  .container {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: flex-end;
+    margin-bottom: 20px;
+  }
+
+  .controls .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 180px;
+  }
+
+  .controls label {
+    font-size: 12px;
+    color: #93c5fd;
+  }
+
+  select, input[type="date"], input[type="time"] {
+    background: #111827;
+    color: var(--text);
+    border: 1px solid rgba(0, 230, 255, 0.4);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  button.now-btn {
+    background: linear-gradient(145deg, #0e162e, #1b2a4a);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 9px 18px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(0, 230, 255, 0.25);
+  }
+  button.now-btn:hover { background: #14213d; }
+
+  .quote-box {
+    margin-top: 4px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #0b132b, #1c2541);
+    font-size: 13px;
+    text-align: center;
+    box-shadow: 0 0 15px rgba(63,169,245,0.35);
+    max-width: 700px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .solid-card {
+    background-color: var(--card-bg);
+    border: 2px solid var(--card-border);
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 0 18px rgba(0,230,255,0.35);
+    margin-bottom: 20px;
+  }
+
+  .solid-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  thead th {
+    background-color: #1e293b;
+    color: var(--accent);
+    text-align: left;
+    padding: 8px 10px;
+  }
+
+  tbody td {
+    background-color: #111827;
+    padding: 7px 10px;
+    border-bottom: 1px solid #1e293b;
+  }
+
+  .chart-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 300px;
+  }
+
+  .chart-wrap svg { max-width: 100%; height: auto; }
+
+  .empty-note {
+    color: #94a3b8;
+    font-size: 13px;
+    font-style: italic;
+  }
+
+  .loading {
+    color: #93c5fd;
+    font-size: 14px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .error-box {
+    background: #3b0d0d;
+    border: 1px solid #ff4d4d;
+    color: #ffb3b3;
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>🪐 वेदिक ग्रह घड़ी — द्रिक पंचांग</h1>
+</div>
+
+<div class="container">
+
+  <div class="controls">
+    <div class="field">
+      <label>📍 स्थान चयन (Location)</label>
+      <select id="locationSelect"></select>
+    </div>
+    <div class="field">
+      <label>तारीख़</label>
+      <input type="date" id="dateInput">
+    </div>
+    <div class="field">
+      <label>समय</label>
+      <input type="time" id="timeInput">
+    </div>
+    <div class="field">
+      <button class="now-btn" id="nowBtn">अब</button>
+    </div>
+  </div>
+
+  <div id="errorBox"></div>
+  <div id="loadingBox" class="loading">लोड हो रहा है...</div>
+
+  <div id="mainContent" style="display:none;">
+
+    <div class="grid">
+      <div class="solid-card">
+        <div class="solid-title">🪐 ग्रह घड़ी</div>
+        <div class="chart-wrap" id="svgChart"></div>
+      </div>
+
+      <div class="solid-card">
+        <div class="solid-title">🌙 ज्योतिष सार</div>
+        <table>
+          <thead><tr><th>तत्व</th><th>मान</th></tr></thead>
+          <tbody id="summaryTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="solid-card">
+      <div class="solid-title">🪐 ग्रह स्थिति</div>
+      <table>
+        <thead><tr><th>ग्रह</th><th>डिग्री</th><th>राशि</th><th>नक्षत्र</th><th>स्थिति</th></tr></thead>
+        <tbody id="planetTable"></tbody>
+      </table>
+    </div>
+
+    <div class="solid-card">
+      <div class="solid-title">🌙 Amavasya & Purnima (Upcoming)</div>
+      <div id="amavasyaPurnima"></div>
+    </div>
+
+    <div class="solid-card">
+      <div class="solid-title">🔭 Upcoming Conjunctions & Oppositions (Next 10 Days)</div>
+      <table id="aspectsTableWrap">
+        <thead><tr><th>Date</th><th>Time (IST)</th><th>Aspect</th><th>Planets</th></tr></thead>
+        <tbody id="aspectsTable"></tbody>
+      </table>
+      <div id="aspectsEmpty" class="empty-note" style="display:none;">No major conjunctions or oppositions in the next 10 days.</div>
+    </div>
+
+    <div class="solid-card">
+      <div class="solid-title">🪐 Planetary Transitions (Next 10 Days)</div>
+      <table id="transitionsTableWrap">
+        <thead><tr><th>Date</th><th>Time (IST)</th><th>Planet</th><th>Change Type</th><th>From</th><th>To</th></tr></thead>
+        <tbody id="transitionsTable"></tbody>
+      </table>
+      <div id="transitionsEmpty" class="empty-note" style="display:none;">No planetary sign or nakshatra changes in the next 10 days.</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const QUOTES = [
+  "भीड़ में सब लोग अच्छे नहीं होते और अच्छे लोगों की कभी भीड़ नहीं होती",
+  "हमारी समस्या का समाधान सिर्फ हमारे पास है, दूसरों के पास तो सिर्फ सुझाव है",
+  "कोई काम तब तक ही असंभव लगता है जब तक कि वह हो नहीं जाता",
+  "आपकी किस्मत आपको मौका देगी पर आपकी मेहनत सब को चौंका देगी",
+  "याद रखना कमजोर हम नहीं, हमारा वक्त है",
+];
+
+let locations = [];
+
+async function loadLocations() {
+  const res = await fetch('/api/locations');
+  locations = await res.json();
+  const sel = document.getElementById('locationSelect');
+  sel.innerHTML = '';
+  let defaultIdx = 0;
+  locations.forEach((loc, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = loc.label;
+    sel.appendChild(opt);
+    if (loc.label.includes('Mumbai') && loc.label.includes('MAHARASHTRA')) defaultIdx = i;
+  });
+  sel.value = defaultIdx;
+}
+
+function setNowDefaults() {
+  const now = new Date();
+  const istString = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata', hour12: false });
+  const istDate = new Date(istString);
+  const yyyy = istDate.getFullYear();
+  const mm = String(istDate.getMonth() + 1).padStart(2, '0');
+  const dd = String(istDate.getDate()).padStart(2, '0');
+  const hh = String(istDate.getHours()).padStart(2, '0');
+  const min = String(istDate.getMinutes()).padStart(2, '0');
+  document.getElementById('dateInput').value = `${yyyy}-${mm}-${dd}`;
+  document.getElementById('timeInput').value = `${hh}:${min}`;
+}
+
+function showError(msg) {
+  document.getElementById('errorBox').innerHTML =
+    msg ? `<div class="error-box">⚠️ ${msg}</div>` : '';
+}
+
+async function refresh() {
+  const sel = document.getElementById('locationSelect');
+  const loc = locations[sel.value];
+  if (!loc) return;
+
+  const date = document.getElementById('dateInput').value;
+  const time = document.getElementById('timeInput').value;
+
+  document.getElementById('loadingBox').style.display = 'block';
+  document.getElementById('mainContent').style.display = 'none';
+  showError('');
+
+  try {
+    const params = new URLSearchParams({ date, time, lat: loc.lat, lon: loc.lon });
+    const res = await fetch(`/api/full?${params.toString()}`);
+    const data = await res.json();
+
+    if (!res.ok) {
+      showError(data.error || 'कुछ गड़बड़ हो गई');
+      document.getElementById('loadingBox').style.display = 'none';
+      return;
+    }
+
+    document.getElementById('svgChart').innerHTML = data.svg;
+
+    const summaryBody = document.getElementById('summaryTable');
+    summaryBody.innerHTML = '';
+    Object.entries(data.summary).forEach(([k, v]) => {
+      summaryBody.innerHTML += `<tr><td>${k}</td><td>${v}</td></tr>`;
+    });
+
+    const planetBody = document.getElementById('planetTable');
+    planetBody.innerHTML = '';
+    data.planets.forEach(p => {
+      planetBody.innerHTML += `<tr><td>${p.planet}</td><td>${p.degree}</td><td>${p.sign}</td><td>${p.nakshatra}</td><td>${p.status}</td></tr>`;
+    });
+
+    const apDiv = document.getElementById('amavasyaPurnima');
+    apDiv.innerHTML = '';
+    Object.entries(data.amavasya_purnima).forEach(([name, val]) => {
+      if (val) {
+        apDiv.innerHTML += `
+          <p><strong>${name}</strong><br>
+          🟢 Start : ${val.start}<br>
+          🔴 End &nbsp;&nbsp;: ${val.end}</p>`;
+      } else {
+        apDiv.innerHTML += `<p class="empty-note">${name} not found in the next 30 days.</p>`;
+      }
+    });
+
+    const aspectsBody = document.getElementById('aspectsTable');
+    aspectsBody.innerHTML = '';
+    if (data.aspects.length === 0) {
+      document.getElementById('aspectsTableWrap').style.display = 'none';
+      document.getElementById('aspectsEmpty').style.display = 'block';
+    } else {
+      document.getElementById('aspectsTableWrap').style.display = 'table';
+      document.getElementById('aspectsEmpty').style.display = 'none';
+      data.aspects.forEach(e => {
+        aspectsBody.innerHTML += `<tr><td>${e.date}</td><td>${e.time_ist}</td><td>${e.aspect}</td><td>${e.planets}</td></tr>`;
+      });
+    }
+
+    const transBody = document.getElementById('transitionsTable');
+    transBody.innerHTML = '';
+    if (data.transitions.length === 0) {
+      document.getElementById('transitionsTableWrap').style.display = 'none';
+      document.getElementById('transitionsEmpty').style.display = 'block';
+    } else {
+      document.getElementById('transitionsTableWrap').style.display = 'table';
+      document.getElementById('transitionsEmpty').style.display = 'none';
+      data.transitions.forEach(e => {
+        transBody.innerHTML += `<tr><td>${e.date}</td><td>${e.time_ist}</td><td>${e.planet}</td><td>${e.type}</td><td>${e.from}</td><td>${e.to}</td></tr>`;
+      });
+    }
+
+    document.getElementById('loadingBox').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+  } catch (err) {
+    showError(err.message);
+    document.getElementById('loadingBox').style.display = 'none';
+  }
+}
+
+document.getElementById('nowBtn').addEventListener('click', () => {
+  setNowDefaults();
+  refresh();
+});
+document.getElementById('locationSelect').addEventListener('change', refresh);
+document.getElementById('dateInput').addEventListener('change', refresh);
+document.getElementById('timeInput').addEventListener('change', refresh);
+
+(async function init() {
+  await loadLocations();
+  setNowDefaults();
+  await refresh();
+})();
+</script>
+
+</body>
+</html>
