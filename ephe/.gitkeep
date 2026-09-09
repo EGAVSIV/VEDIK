@@ -1,0 +1,4 @@
+Place Swiss Ephemeris data files here (e.g. sepl_18.se1, semo_18.se1, seas_18.se1).
+Download from: https://www.astro.com/ftp/swisseph/ephe/
+If this folder is empty, the app automatically falls back to the built-in
+Moshier ephemeris (no files needed, slightly lower precision).
